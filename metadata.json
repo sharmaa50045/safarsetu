@@ -1,0 +1,6 @@
+{
+  "name": "Safarsetu",
+  "description": "Book domestic and international flights, curated hotels, holiday packages, trains, cabs, and intercity buses across India with transparent pricing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,103 @@
+openapi: 3.1.0
+info:
+  title: Safarsetu Travel Platform API
+  version: 1.0.0
+  description: REST API powering flights, hotels, holiday packages, booking/payment, authentication, user dashboard, and RBAC admin panel.
+servers:
+  - url: http://localhost:3000
+    description: Local Development
+  - url: https://api.safarsetu.example
+    description: Production (replace with deployed domain)
+paths:
+  /api/health:
+    get:
+      summary: Service health, memory, uptime, cache status, and inventory counts
+      responses:
+        '200': { description: Healthy service }
+  /api/public/site-config:
+    get:
+      summary: Public CMS pages, banners, offers, destinations, FAQs, and maintenance flag
+      responses:
+        '200': { description: Public configuration }
+  /api/flights:
+    get:
+      summary: Search, filter, sort, and paginate flights (SWR cached)
+      parameters:
+        - { name: from, in: query, schema: { type: string } }
+        - { name: to, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string, enum: [price_asc, price_desc, duration, departure] } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+      responses:
+        '200': { description: Paginated flights with facets }
+  /api/hotels:
+    get:
+      summary: Search, filter, sort, and paginate verified hotels
+      responses:
+        '200': { description: Paginated hotels }
+  /api/hotels/{id}:
+    get:
+      summary: Full hotel detail including rooms, meal plans, reviews, and policies
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Hotel detail }
+        '404': { description: Not found }
+  /api/packages/{id}/enquire:
+    post:
+      summary: Submit validated holiday package enquiry (Zod-validated)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '201': { description: Enquiry accepted }
+        '400': { description: Validation error }
+  /api/bookings:
+    post:
+      summary: Create pending booking with server-side paise recomputation & 15-min hold
+      responses:
+        '201': { description: Booking created }
+  /api/payments/initiate:
+    post:
+      summary: Create idempotent payment order via active gateway adapter
+      responses:
+        '200': { description: Order created }
+        '410': { description: Hold expired }
+  /api/payments/verify:
+    post:
+      summary: Verify payment signature and transition booking status
+      responses:
+        '200': { description: Verification processed }
+  /api/auth/login:
+    post:
+      summary: Authenticate with email + password and issue rotating HttpOnly JWT cookies
+      responses:
+        '200': { description: Signed in }
+        '423': { description: Account temporarily locked }
+  /api/users/me:
+    get:
+      summary: Current authenticated user profile
+      responses:
+        '200': { description: Profile payload }
+        '401': { description: Unauthorized }
+  /api/admin/auth/bootstrap:
+    post:
+      summary: One-time first-run SUPER_ADMIN claim (locks permanently once claimed)
+      responses:
+        '201': { description: Super Admin created }
+        '409': { description: Already initialized }
+  /api/admin/payments:
+    get:
+      summary: Finance reconciliation & refund queue (requires finance:read)
+      responses:
+        '200': { description: Reconciliation summary }
+        '403': { description: Permission denied }
+  /api/admin/audit-logs:
+    get:
+      summary: Immutable admin audit log with oldValue / newValue diffs
+      responses:
+        '200': { description: Audit log page }
+  /api/newsletter:
+    post:
+      summary: Subscribe email to fare alerts (Zod-validated)
+      responses:
+        '201': { description: Subscribed }
+        '400': { description: Invalid email }

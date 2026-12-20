@@ -1,0 +1,68 @@
+name: Safarsetu CI/CD
+
+on:
+  pull_request:
+    branches: [main, staging]
+  push:
+    branches: [main, staging]
+
+jobs:
+  verify:
+    name: Lint, Test & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type check
+        run: npm run lint
+      - name: Run unit & integration tests
+        run: npm test
+      - name: Production Vite build
+        run: npm run build
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-bundle
+          path: dist/
+
+  deploy-staging:
+    name: Deploy Staging
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trigger staging deployment hook
+        env:
+          DEPLOY_HOOK: ${{ secrets.STAGING_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$DEPLOY_HOOK" ]; then curl -fsS -X POST "$DEPLOY_HOOK"; else echo "Set STAGING_DEPLOY_HOOK_URL secret to enable auto-deploy."; fi
+      - name: Smoke test staging
+        env:
+          SMOKE_URL: ${{ secrets.STAGING_APP_URL }}
+        run: |
+          if [ -n "$SMOKE_URL" ]; then APP_URL="$SMOKE_URL" npx tsx scripts/smoke-test.ts; else echo "Set STAGING_APP_URL secret to run smoke check."; fi
+
+  deploy-production:
+    name: Deploy Production (Manual Approval)
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production # Configure Required Reviewers in GitHub Repo Settings -> Environments
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trigger production deployment hook
+        env:
+          DEPLOY_HOOK: ${{ secrets.PROD_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$DEPLOY_HOOK" ]; then curl -fsS -X POST "$DEPLOY_HOOK"; else echo "Set PROD_DEPLOY_HOOK_URL secret to enable auto-deploy."; fi
+      - name: Post-deploy smoke test
+        env:
+          SMOKE_URL: ${{ secrets.PROD_APP_URL }}
+        run: |
+          if [ -n "$SMOKE_URL" ]; then APP_URL="$SMOKE_URL" npx tsx scripts/smoke-test.ts; else echo "Set PROD_APP_URL secret to run smoke check."; fi
