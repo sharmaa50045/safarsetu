@@ -11,7 +11,7 @@ jobs:
     name: Lint, Test & Build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Trigger staging deployment hook
         env:
           DEPLOY_HOOK: ${{ secrets.STAGING_DEPLOY_HOOK_URL }}
@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: production # Configure Required Reviewers in GitHub Repo Settings -> Environments
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Trigger production deployment hook
         env:
           DEPLOY_HOOK: ${{ secrets.PROD_DEPLOY_HOOK_URL }}
